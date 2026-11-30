@@ -35,9 +35,7 @@ def create_access_token(user_id: int) -> str:
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 
-def get_current_user_id(
-    token: str = Depends(oauth2_scheme),
-) -> int:
+def decode_access_token(token: str) -> int:
     credentials_error = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Invalid or expired token",
@@ -55,3 +53,9 @@ def get_current_user_id(
 
     except (jwt.InvalidTokenError, ValueError):
         raise credentials_error
+
+
+def get_current_user_id(
+    token: str = Depends(oauth2_scheme),
+) -> int:
+    return decode_access_token(token)

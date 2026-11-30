@@ -1,8 +1,10 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth import get_current_user_id
 from app.database.chat_db import get_db
+from app.models.conversation_member import ConversationMember
 from app.models.message import Message
 from app.routes.websocket import manager
 from app.schemas.message import MessageCreate, MessageResponse
@@ -17,12 +19,24 @@ router = APIRouter(
 @router.post("/", response_model=MessageResponse)
 async def send_message(
     data: MessageCreate,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    sender_id: int = Depends(get_current_user_id),
 ):
+    members_result = await db.execute(
+        select(ConversationMember.user_id).where(
+            ConversationMember.conversation_id == data.conversation_id
+        )
+    )
+    member_ids = set(members_result.scalars().all())
+    if sender_id not in member_ids:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You are not a member of this conversation",
+        )
 
     msg = Message(
         conversation_id=data.conversation_id,
-        sender_id=data.sender_id,
+        sender_id=sender_id,
         message=data.message
     )
 
@@ -41,10 +55,10 @@ async def send_message(
         },
     }
 
-    await manager.broadcast(
+    await manager.send_to_users(
         data.conversation_id,
+        member_ids - {sender_id},
         payload,
-        user_id=data.sender_id,
     )
 
     return msg
