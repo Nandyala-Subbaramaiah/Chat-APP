@@ -60,6 +60,21 @@ async def verify_chat():
         recipient_token = create_access_token(recipient.id)
 
         with TestClient(app) as client:
+            start_response = client.post(
+                f'/conversations/start/{recipient.id}',
+                headers={'Authorization': f'Bearer {sender_token}'},
+            )
+            assert start_response.status_code == 200
+            started_conversation_id = start_response.json()['conversation_id']
+            started_conversation = client.get(
+                f'/conversations/{started_conversation_id}'
+            )
+            assert started_conversation.status_code == 200
+            assert {
+                participant['user_id']
+                for participant in started_conversation.json()['participants']
+            } == {sender.id, recipient.id}
+
             with client.websocket_connect(f'/ws/{conversation.id}') as websocket:
                 websocket.send_json({
                     'type': 'AUTH',

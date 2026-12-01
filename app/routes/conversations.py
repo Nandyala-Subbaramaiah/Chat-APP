@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth import get_current_user_id
 from app.database.chat_db import get_db
 from app.models.conversation import Conversation
 from app.models.conversation_member import ConversationMember
@@ -63,13 +64,8 @@ async def create_conversation(
 async def start_chat(
     user_id: int,
     db: AsyncSession = Depends(get_db),
-    # current_user = Depends(get_current_user)
+    current_user_id: int = Depends(get_current_user_id),
 ):
-
-    # TEMPORARY:
-    # replace this later with the logged-in user
-    current_user_id = 1
-
     conversation = Conversation()
     db.add(conversation)
     await db.commit()
