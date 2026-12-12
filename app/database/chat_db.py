@@ -1,4 +1,5 @@
 from collections.abc import AsyncGenerator
+import os
 from pathlib import Path
 
 from sqlalchemy.ext.asyncio import (
@@ -10,7 +11,10 @@ from sqlalchemy.ext.asyncio import (
 from app.database.base import Base
 
 DB_PATH = Path(__file__).resolve().parents[2] / "chat.db"
-DATABASE_URL = f"sqlite+aiosqlite:///{DB_PATH.as_posix()}"
+DATABASE_URL = os.getenv(
+    "DATABASE_URL",
+    f"sqlite+aiosqlite:///{DB_PATH.as_posix()}",
+)
 
 engine = create_async_engine(DATABASE_URL)
 

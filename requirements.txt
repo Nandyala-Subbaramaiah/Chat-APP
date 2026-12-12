@@ -8,3 +8,4 @@ python-dotenv==1.0.1
 PyJWT==2.14.0
 pwdlib[argon2]==0.3.1
 redis==5.0.8
+asyncpg==0.30.0
