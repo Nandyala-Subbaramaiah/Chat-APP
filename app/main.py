@@ -15,6 +15,7 @@ from app.routes import conversations
 from app.routes import conversation_member
 from app.routes import websocket
 from app.routes import auth
+from app.routes import orders
 
 
 @asynccontextmanager
@@ -58,6 +59,7 @@ app.include_router(
 app.include_router(
     auth.router
 )
+app.include_router(orders.router)
 @app.get("/")
 def home():
     return {
